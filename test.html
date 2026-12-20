@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JavaScript CRUD</title>
+    <style>
+        body {
+            font-family: Arial;
+            padding: 20px;
+        }
+
+        input {
+            padding: 8px;
+            margin: 5px;
+        }
+
+        button {
+            padding: 8px 12px;
+            cursor: pointer;
+            margin: 3px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        th {
+            background: #eee;
+        }
+
+        .edit {
+            background: orange;
+            border: none;
+        }
+
+        .delete {
+            background: red;
+            color: white;
+            border: none;
+        }
+
+        .cancel {
+            background: #999;
+            color: white;
+            border: none;
+        }
+
+        .empty {
+            text-align: center;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Book Management</h2>
+
+    <form id="myForm">
+        <input id="title" type="text" placeholder="Title" required>
+        <input id="author" type="text" placeholder="Author" required>
+        <button id="submitBtn" type="submit">Add</button>
+        <button id="cancelBtn" class="cancel" type="button" style="display:none;">Cancel</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="result"></tbody>
+    </table>
+
+    <script>
+        // 1. Data source
+        const arr = [
+            { id: 1, title: 'HTML', author: 'Author A' },
+            { id: 2, title: 'CSS', author: 'Author B' },
+            { id: 3, title: 'JavaScript', author: 'Author C' },
+            { id: 4, title: 'PHP', author: 'Author D' }
+        ];
+
+        const form = document.getElementById('myForm');
+        const title = document.getElementById('title');
+        const author = document.getElementById('author');
+        const result = document.getElementById('result');
+        const submitBtn = document.getElementById('submitBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+
+        let editId = null;
+
+        // Prevent HTML injection
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Next sequential ID
+        function getNextId() {
+            return arr.length ? Math.max(...arr.map(item => item.id)) + 1 : 1;
+        }
+
+        // Leave edit mode and reset the form
+        function resetForm() {
+            editId = null;
+            form.reset();
+            submitBtn.textContent = 'Add';
+            cancelBtn.style.display = 'none';
+        }
+
+        // READ: show data in the table
+        function showData() {
+            if (arr.length === 0) {
+                result.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="empty">No books found</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            result.innerHTML = arr.map(item => `
+                <tr>
+                    <td>${item.id}</td>
+                    <td>${escapeHTML(item.title)}</td>
+                    <td>${escapeHTML(item.author)}</td>
+                    <td>
+                        <button class="edit" onclick="editData(${item.id})">Edit</button>
+                        <button class="delete" onclick="deleteData(${item.id})">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // CREATE and UPDATE
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const titleValue = title.value.trim();
+            const authorValue = author.value.trim();
+
+            if (!titleValue || !authorValue) {
+                alert('Please fill in all fields.');
+                return;
+            }
+
+            if (editId === null) {
+                // Add new
+                arr.push({
+                    id: getNextId(),
+                    title: titleValue,
+                    author: authorValue
+                });
+            } else {
+                // Update existing
+                const index = arr.findIndex(item => item.id === editId);
+
+                if (index !== -1) {
+                    arr[index].title = titleValue;
+                    arr[index].author = authorValue;
+                }
+            }
+
+            resetForm();
+            showData();
+        });
+
+        // EDIT: load the row into the form
+        function editData(id) {
+            const data = arr.find(item => item.id === id);
+            if (!data) return;
+
+            title.value = data.title;
+            author.value = data.author;
+
+            editId = id;
+            submitBtn.textContent = 'Update';
+            cancelBtn.style.display = 'inline-block';
+            title.focus();
+        }
+
+        // Cancel editing
+        cancelBtn.addEventListener('click', resetForm);
+
+        // DELETE
+        function deleteData(id) {
+            if (!confirm('Are you sure you want to delete?')) return;
+
+            const index = arr.findIndex(item => item.id === id);
+            if (index !== -1) {
+                arr.splice(index, 1);
+            }
+
+            // If the deleted row was being edited, leave edit mode
+            if (editId === id) {
+                resetForm();
+            }
+
+            showData();
+        }
+
+        showData();
+    </script>
+
+</body>
+</html>
